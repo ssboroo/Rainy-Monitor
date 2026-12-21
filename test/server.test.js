@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAppServer} from '../src/server.js';
 test('HTTP API serves dashboard, explicit demo, security headers and rejects unsupported requests',async t=>{
-  const server=createAppServer({snapshot:async()=>({mode:'live',weather:[],sources:[],earthquakes:[]}),router:async (from,to)=>!from||!to?{status:400,error:"Invalid"}:{status:200,route:{from,to,distance:2000,duration:200,trafficAware:false}}});
+  const server=createAppServer({dockKey:'test',congestion:async key=>({status:200,data:{state:key?'no_coverage':'not_configured',features:[]}}),snapshot:async()=>({mode:'live',weather:[],sources:[],earthquakes:[]}),router:async (from,to)=>!from||!to?{status:400,error:"Invalid"}:{status:200,route:{from,to,distance:2000,duration:200,trafficAware:false}}});
   await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
   t.after(()=>new Promise(r=>server.close(r)));
   const base='http://127.0.0.1:'+server.address().port;
@@ -14,6 +14,9 @@ test('HTTP API serves dashboard, explicit demo, security headers and rejects uns
   assert.equal((await fetch(base+'/api/health',{method:'POST'})).status,405);
   assert.equal((await fetch(base+'/api/route')).status,400);
   assert.equal((await (await fetch(base+'/api/route?from=central&to=west')).json()).trafficAware,false);
+  assert.equal((await (await fetch(base+'/api/congestion')).json()).state,'no_coverage');
+  const manifest=await fetch(base+'/data/player-test/index.m3u8');assert.match(manifest.headers.get('content-type'),/mpegurl/);assert.match(await manifest.text(),/#EXT-X-ENDLIST/);
+  const segment=await fetch(base+'/data/player-test/segment-00.ts');assert.equal(segment.headers.get('content-type'),'video/mp2t');assert.equal(new Uint8Array(await segment.arrayBuffer())[0],0x47);
   assert.equal((await fetch(base+'/no-file')).status,404);
   assert.notEqual((await fetch(base+'/%2e%2e%2fsrc/server.js')).status,200);
 });

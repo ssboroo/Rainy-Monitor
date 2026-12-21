@@ -120,3 +120,9 @@ docker run --rm -p 3000:3000 rainy-monitor
 ## Төслийн тухай
 
 Энэ нь олон эх сурвалжийн мэдээллийг нэг дор харуулах анхны ажилладаг хувилбар бөгөөд албан ёсны төрийн мэдээллийн систем биш.
+
+### v1.2: live aggregate traffic & video diagnostic
+
+The traffic screen now requests Dock's documented aggregate road-speed map through `GET /api/congestion`. Set `DOCK_API_KEY` as a **server-only environment secret** (a read-capable key from [Dock quickstart](https://dock.mn/docs/en/quickstart)). Never commit the key, put it in browser code, or use a third party's key. The server caches requests for two minutes, draws only returned segments, differentiates recent/typical/stale measurements, and reports no coverage when the service returns an empty collection. OSRM route duration remains a non-traffic-aware estimate. The official UBTraffic site is the independent live camera/traffic portal.
+
+The camera screen includes an eight-second, locally generated HLS test pattern (not a street camera). No public camera feed is represented as connected unless the operator provides an authorized HLS URL. Test media generated with FFmpeg `testsrc2`, encoded as H.264 MPEG-TS and served from this application; no external video service required.
