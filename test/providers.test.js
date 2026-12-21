@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseWeather,parseAir,parseQuakes,parseRSS,parseFX,createSourceCache,safeUrl,summarize,getSnapshot} from '../src/providers.js';
+import {parseWeather,parseAir,parseQuakes,parseFX,createSourceCache,safeUrl,summarize,getSnapshot} from '../src/providers.js';
 import {demoSnapshot} from '../src/demo.js';
 import {regions} from '../public/regions.js';
 import {findRegionAt} from '../public/map.js';
@@ -26,9 +26,10 @@ test('earthquake parser filters outside study rectangle, old and undersized even
   const rows=parseQuakes({features:[feature(106,47,3,now,'yes'),feature(-100,47,4,now,'outside'),feature(106,47,1,now,'small'),feature(106,47,4,now-31*86400000,'old')]},now);
   assert.equal(rows.length,1);assert.equal(rows[0].id,'yes');
 });
-test('RSS strips markup, rejects unsafe URLs, only returns headline and metadata',()=>{
-  const xml='<rss><channel><item><title><![CDATA[<b>Банк &amp; валют</b>]]></title><link>https://example.com/a</link><pubDate>Mon, 21 Dec 2026 13:00:00 GMT</pubDate><description>Private full body</description></item><item><title>Unsafe</title><link>javascript:alert(1)</link><pubDate>Mon, 21 Dec 2026 13:00:00 GMT</pubDate></item></channel></rss>';
-  const rows=parseRSS(xml,'Example');assert.equal(rows.length,1);assert.equal(rows[0].title,'Банк & валют');assert.equal(rows[0].category,'Эдийн засаг');assert.equal(rows[0].description,undefined);assert.equal(safeUrl('data:text/html,bad'),null);assert.throws(()=>parseRSS('<html>error</html>','x'));
+test('URL parser rejects dangerous scheme and credentials',()=>{
+  assert.equal(safeUrl('data:text/html,bad'),null);
+  assert.equal(safeUrl('https://user:pass@example.com'),null);
+  assert.equal(safeUrl('https://example.com/a'),'https://example.com/a');
 });
 test('FX parser picks latest date and normalizes comma-separated rates',()=>{
   assert.deepEqual(parseFX({success:true,data:[{RATE_DATE:'2026-12-19',USD:'3,000'},{RATE_DATE:'2026-12-21',USD:'3,624.02',EUR:'0'}]}),{date:'2026-12-21',rates:[{code:'USD',value:3624.02,name:'USD'}]});
@@ -48,5 +49,5 @@ test('first source failure is explicit and never invents data',async()=>{
 });
 test('missing values stay missing and demo is labeled',async()=>{
   const snapshot=await getSnapshot({snapshot:async()=>[]});assert.equal(snapshot.mode,'live');assert.equal(snapshot.air,null);assert.equal(snapshot.fx,null);assert.deepEqual(snapshot.weather,[]);
-  const d=demoSnapshot();assert.equal(d.mode,'demo');assert.equal(d.weather.length,22);assert.ok(d.sources.every(s=>s.status==='demo'));assert.equal(summarize([],null,[],[]).coldest,null);
+  const d=demoSnapshot();assert.equal(d.mode,'demo');assert.equal(d.weather.length,22);assert.ok(d.sources.every(s=>s.status==='demo'));assert.equal(summarize([],null,[]).coldest,null);
 });

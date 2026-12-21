@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#101820">
 <meta name="description" content="Монголын цаг агаар, агаарын чанар, газар хөдлөлт, мэдээллийн нэгдсэн хяналтын самбар.">
 <title>Mongolia Monitor — Монголын мэдээллийн нэгдсэн систем</title>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -20,7 +21,8 @@
   <nav aria-label="Үндсэн цэс" id="nav">
     <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span>Нэгдсэн тойм</button>
     <button class="nav-item" data-view="regions"><span class="nav-icon">◉</span>Аймаг, нийслэл</button>
-    <button class="nav-item" data-view="news"><span class="nav-icon">▤</span>Мэдээний урсгал<span id="nav-news" class="nav-counter"></span></button>
+    <button class="nav-item" data-view="traffic"><span class="nav-icon">⇄</span>Замын хөдөлгөөн</button>
+    <button class="nav-item" data-view="cameras"><span class="nav-icon">▣</span>Нийтийн камер</button>
     <button class="nav-item" data-view="economy"><span class="nav-icon">₮</span>Валютын ханш</button>
     <button class="nav-item" data-view="events"><span class="nav-icon">〽</span>Байгалийн үзэгдэл</button>
     <button class="nav-item" data-view="watchlist"><span class="nav-icon">☆</span>Миний хяналт<span id="nav-watch" class="nav-counter"></span></button>
@@ -32,7 +34,7 @@
   </nav>
   <div class="sidebar-bottom">
     <div class="system-indicator"><span class="status-dot" id="side-dot"></span><span id="side-status">Холболт шалгаж байна</span></div>
-    <div class="sidebar-version">RAINY MONITOR <span>v1.0</span></div>
+    <div class="sidebar-version">RAINY MONITOR <span>v1.1</span></div>
   </div>
 </aside>
 <div class="content">
@@ -79,15 +81,34 @@
       </div>
       <div class="bottom-grid">
         <section class="panel" id="brief-panel"><div class="panel-heading"><div><h2>Нөхцөл байдлын тойм</h2><p>Ирсэн өгөгдлөөс автоматаар тооцоолсон</p></div><span class="subtle-badge">ТОВЧ</span></div><div id="brief" class="brief"></div></section>
-        <section class="panel"><div class="panel-heading"><div><h2>Шинэ мэдээлэл</h2><p>Эх сурвалжаас авсан гарчгууд</p></div><button class="text-button" data-view="news">Бүгдийг үзэх →</button></div><div id="overview-news" class="news-list"></div></section>
+        <section class="panel"><div class="panel-heading"><div><h2>Зам ба камер</h2><p>Улаанбаатар хот</p></div><button class="text-button" data-view="traffic">Дэлгэрэнгүй</button></div><div class="transport-preview"><div class="transport-item"><span class="metric-icon transport">⇄</span><div><b>Маршрут төлөвлөх</b><p>OSRM · OpenStreetMap</p></div><button class="text-button" data-view="traffic">Нээх</button></div><div class="transport-item"><span class="metric-icon transport">▣</span><div><b>Нийтийн замын камер</b><p>UBTraffic албан ёсны платформ</p></div><button class="text-button" data-view="cameras">Нээх</button></div><div class="transport-item"><span class="metric-icon transport">◉</span><div><b>Бодит хөдөлгөөний ачаалал</b><p>Албан ёсны эх сурвалж</p></div><a class="text-button" href="https://www.ubtraffic.mn/" target="_blank" rel="noopener noreferrer">UBTraffic</a></div></div></section>
         <section class="panel"><div class="panel-heading"><div><h2>Эх сурвалжийн төлөв</h2><p>Шинэчлэлт ба холболт</p></div><button class="text-button" data-view="sources">Дэлгэрэнгүй →</button></div><div id="overview-sources" class="source-list"></div></section>
       </div>
     </section>
     <section id="regions" class="view" hidden>
       <div class="panel"><div class="panel-heading wrap"><div><h2>Аймаг, нийслэлийн үзүүлэлт</h2><p>Аймгийн төвүүд дэх цаг агаарын загварын өгөгдөл</p></div><div class="filters"><input id="region-filter" type="search" placeholder="Аймаг, хот хайх" aria-label="Аймаг, хот хайх"><select id="region-sort" aria-label="Эрэмбэлэх"><option value="name">Нэрээр</option><option value="temp">Температураар</option><option value="wind">Салхины хурдаар</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Аймаг / хот</th><th>Бүс</th><th>Темп.</th><th>Мэдрэгдэх</th><th>Салхи</th><th>Төлөв</th><th>Хяналт</th></tr></thead><tbody id="regions-table"></tbody></table></div></div>
     </section>
-    <section id="news" class="view" hidden>
-      <section class="panel"><div class="panel-heading wrap"><div><h2>Мэдээний урсгал</h2><p>Гарчгийг эх сурвалж дээр нь бүрэн уншина.</p></div><input id="news-filter" type="search" placeholder="Мэдээнээс хайх" aria-label="Мэдээнээс хайх"></div><div id="news-categories" class="layerbar"></div><div id="all-news" class="news-list all-news"></div></section>
+    <section id="traffic" class="view" hidden>
+      <div class="traffic-layout">
+        <section class="panel"><div class="panel-heading wrap"><div><h2>Улаанбаатар · маршрут</h2><p>OSRM / OpenStreetMap замын сүлжээ</p></div><a class="button secondary" href="https://www.ubtraffic.mn/" target="_blank" rel="noopener noreferrer">Бодит хөдөлгөөний ачаалал</a></div>
+          <div id="traffic-map" aria-label="Улаанбаатарын замын зураг"></div>
+          <div class="info-note">Энэхүү зурагт маршрут, замын байршлыг харуулна. Бодит түгжрэлийн өнгө, хурд, саатлыг тооцоолоогүй. Шууд нөхцөлийг UBTraffic дээр үзнэ үү.</div>
+        </section>
+        <aside class="panel route-panel"><div class="panel-heading"><div><h2>Зам төлөвлөх</h2><p>Нийтийн байршлуудаас сонгох</p></div><span class="subtle-badge">OSRM</span></div>
+          <div class="route-form"><label for="route-from">Хаанаас</label><select id="route-from"></select><button id="route-swap" class="button secondary">⇅ Байршил солих</button><label for="route-to">Хаашаа</label><select id="route-to"></select><button id="route-calculate" class="button">Маршрут тооцоолох</button></div>
+          <div class="route-result"><b id="route-summary">Маршрут</b><div class="route-metrics"><div><small>Зай</small><strong id="route-distance">—</strong></div><div><small>Тооцоолсон хугацаа</small><strong id="route-duration">—</strong></div></div><p id="route-status" role="status">Маршрут ачаалж байна.</p></div>
+          <div class="info-note">Хугацаа нь OSRM-ийн замын загварын тооцоо, бодит түгжрэлгүй. Нийтийн demo серверийг зохистой, бага ачаалалтай ашиглана.</div>
+        </aside>
+      </div>
+    </section>
+    <section id="cameras" class="view" hidden>
+      <div class="camera-layout">
+        <section class="panel camera-panel"><div class="panel-heading wrap"><div><h2>Нийтийн замын камер</h2><p>Зөвшөөрөгдсөн HLS урсгалууд</p></div><span class="subtle-badge"><span id="camera-count">0</span> УРСГАЛ</span></div>
+        <div class="camera-screen"><video id="camera-video" controls muted playsinline hidden></video><div id="camera-empty" class="camera-empty"><span class="camera-glyph">▣</span><h3>Шууд камер тохируулаагүй</h3><p>Албан ёсны нийтийн камерын бичлэгийг UBTraffic дээр үзэх боломжтой.</p><a href="https://www.ubtraffic.mn/" class="button" target="_blank" rel="noopener noreferrer">UBTraffic камер үзэх</a></div></div>
+        <div class="camera-control"><label for="camera-select">Камер сонгох</label><select id="camera-select" disabled><option>Шууд урсгал байхгүй</option></select><button id="camera-play" class="button" disabled>Тоглуулах</button><button id="camera-stop" class="button secondary" disabled>Зогсоох</button></div><p class="camera-status" id="camera-status" role="status"></p>
+        </section>
+        <aside class="panel camera-info"><div class="panel-heading"><div><h2>Эх сурвалж</h2><p>Зөвхөн хууль ёсоор нийтэлсэн камер</p></div></div><div class="source-list padded"><div class="source-row"><div><a class="source-name" href="https://www.ubtraffic.mn/" target="_blank" rel="noopener noreferrer">UBTraffic — ЗХУТ</a><p>Албан ёсны нийтийн камер, замын нөхцөл</p></div><span class="subtle-badge">ВЕБ</span></div><div class="source-row"><div><a class="source-name" href="https://github.com/video-dev/hls.js" target="_blank" rel="noopener noreferrer">HLS.js</a><p>Нээлттэй эхийн видео тоглуулагч</p></div><span class="subtle-badge">1.7.5</span></div></div><div class="info-note">Өөрийн эсвэл дахин нийтлэхийг зөвшөөрсөн олон нийтэд нээлттэй HTTPS HLS урсгалыг операторын тохиргоонд нэмж болно. Хувийн камер, нууц үг, IP хайлт, хүн/дугаар таних функцгүй.</div></aside>
+      </div>
     </section>
     <section id="economy" class="view" hidden><div class="panel"><div class="panel-heading wrap"><div><h2>Монголбанкнаас зарласан ханш</h2><p>Нэг нэгж валютын төгрөгөөр илэрхийлсэн албан ханш</p></div><span id="fx-date" class="subtle-badge"></span></div><div class="table-wrap"><table><thead><tr><th>Валют</th><th>Нэр</th><th>Ханш (₮)</th></tr></thead><tbody id="fx-table"></tbody></table></div><div class="info-note">Энд зөвхөн Монголбанкны нийтэлсэн лавлагааны ханшийг үзүүлнэ. Банк, арилжааны газрын авах/зарах ханшаас зөрүүтэй байж болно.</div></div></section>
     <section id="events" class="view" hidden>
@@ -100,8 +121,10 @@
   </main>
 </div>
 </div>
-<dialog id="search-dialog"><form method="dialog" class="dialog-top"><span>⌕</span><input id="global-search" type="search" placeholder="Аймаг эсвэл мэдээ хайх..." aria-label="Нэгдсэн хайлт" autocomplete="off"><button class="icon-button" value="cancel" aria-label="Хаах">×</button></form><div id="search-results" class="search-results"></div><div class="dialog-bottom">Хайлтын үр дүнгээс сонгоно уу <kbd>Esc</kbd> хаах</div></dialog>
+<dialog id="search-dialog"><form method="dialog" class="dialog-top"><span>⌕</span><input id="global-search" type="search" placeholder="Аймаг эсвэл модуль хайх..." aria-label="Нэгдсэн хайлт" autocomplete="off"><button class="icon-button" value="cancel" aria-label="Хаах">×</button></form><div id="search-results" class="search-results"></div><div class="dialog-bottom">Хайлтын үр дүнгээс сонгоно уу <kbd>Esc</kbd> хаах</div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/hls.light.min.js"></script>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

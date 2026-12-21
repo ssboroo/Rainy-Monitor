@@ -1,5 +1,6 @@
 import { regions,getRegion,weatherLabel } from './regions.js';
 import { MongoliaMap } from './map.js';
+import {showTraffic,showCameras,hideCameras} from './traffic.js';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeLink=x=>{try{const u=new URL(x);return ['http:','https:'].includes(u.protocol)?esc(u.href):'';}catch{return '';}};
@@ -13,20 +14,20 @@ const write=(key,value)=>{try{localStorage.setItem('rainy:'+key,JSON.stringify(v
 const descriptions={
   overview:['Нэгдсэн тойм','Монгол Улсын тойм','Улс орны нөхцөл байдлын мэдээллийг нэг дороос.'],
   regions:['Аймаг, нийслэл','Аймаг, нийслэлийн хяналт','21 аймаг, Улаанбаатар хотын төвийн үзүүлэлт.'],
-  news:['Мэдээний урсгал','Мэдээний урсгал','Нээлттэй RSS эх сурвалжийн гарчиг, ангилал, хайлт.'],
+  traffic:['Замын хөдөлгөөн','Улаанбаатарын замын хөдөлгөөн','Замын сүлжээ, маршрут болон албан ёсны хөдөлгөөний нөхцөл.'],
+  cameras:['Нийтийн камер','Нийтийн замын камер','Зөвшөөрөгдсөн камерын урсгал, UBTraffic эх сурвалж.'],
   events:['Байгалийн үзэгдэл','Байгалийн үзэгдэл','Монгол Улс орчмын бүртгэгдсэн газар хөдлөлт.'],
   economy:['Валютын ханш','Эдийн засгийн хяналт','Монголбанкны албан ханшийн лавлагаа.'],
   watchlist:['Миний хяналт','Миний хяналт','Сонгосон аймаг, нийслэлээ хурдан хянах.'],
   sources:['Эх сурвалжууд','Эх сурвалжийн төлөв','Шинэчлэгдсэн хугацаа болон өгөгдлийн найдвартай байдлыг харах.'],
   settings:['Тохиргоо','Системийн тохиргоо','Өөрийн хяналтын орчныг тохируулах.']
 };
-const emptySnapshot=()=>({weather:[],air:null,earthquakes:[],news:[],fx:null,summary:{},sources:[]});
+const emptySnapshot=()=>({weather:[],air:null,earthquakes:[],fx:null,summary:{},sources:[]});
 const initialMode=read('mode','live');
 const initialWatch=read('watch',[]);
-const state={mode:initialMode==='demo'?'demo':'live',interval:[0,60,300,600].includes(read('interval',300))?read('interval',300):300,watch:new Set(Array.isArray(initialWatch)?initialWatch.filter(getRegion):[]),selected:'MN-1',data:null,view:'overview',layers:{weather:true,quakes:true,labels:true},category:'Бүгд',query:'',refreshing:false,failed:false};
+const state={mode:initialMode==='demo'?'demo':'live',interval:[0,60,300,600].includes(read('interval',300))?read('interval',300):300,watch:new Set(Array.isArray(initialWatch)?initialWatch.filter(getRegion):[]),selected:'MN-1',data:null,view:'overview',layers:{weather:true,quakes:true,labels:true},refreshing:false,failed:false};
 let requestId=0,controller,timer,toastTimer;
 const statusText={live:'Холбогдсон',stale:'Хуучирсан',unavailable:'Тасарсан',demo:'Жишээ'};
-const categories=['Бүгд','Нийгэм','Улс төр','Эдийн засаг','Байгаль орчин','Технологи','Спорт'];
 const source=(key)=>state.data?.sources.find(s=>s.key===key);
 const sourceTime=(key)=>{let s=source(key);return state.mode==='demo'?'Жишээ өгөгдөл':s?.status==='stale'?'Хуучирсан · '+formatTime(s.fetchedAt):s?.status==='unavailable'?'Эх сурвалж тасарсан':s?.fetchedAt?'Татсан '+timeOnly(s.fetchedAt):'Өгөгдөл хүлээгдэж байна';};
 const weatherFor=id=>state.data?.weather.find(w=>w.id===id);
@@ -43,6 +44,8 @@ function setView(view,{syncHash=true}={}){
   if(syncHash&&location.hash!=='#'+view)history.replaceState(null,'','#'+view);
   $('sidebar').classList.remove('open');$('mobile-menu').setAttribute('aria-expanded','false');
   if(view==='overview')requestAnimationFrame(()=>map.resize());
+  if(view==='traffic')showTraffic();
+  if(view==='cameras')showCameras();else hideCameras();
   renderView();
 }
 function selectRegion(id,{navigate=false}={}){
@@ -63,12 +66,11 @@ function metric(label,value,unit,caption,symbol,type){
 function renderMetrics(){
   const d=state.data??emptySnapshot(),ub=weatherFor('MN-1'),rate=d.fx?.rates.find(r=>r.code==='USD');
   const quakeOk=source('earthquakes')?.status!=='unavailable'&&!!source('earthquakes');
-  const newsOk=['ikon','mnb'].some(key=>source(key)&&source(key).status!=='unavailable');
   $('metrics').innerHTML=[
     metric('Улаанбаатар · хэм',num(ub?.temperature,1),'°C',ub?weatherLabel(ub.code)+' · '+sourceTime('weather'):sourceTime('weather'),'☁','temp'),
     metric('УБ · агаарын чанар',num(d.air?.aqi),'AQI',d.air?aqiLabel(d.air.aqi)+' · Загварын тооцоо':sourceTime('air'),'≋','air'),
     metric('Газар хөдлөлт',quakeOk?num(d.earthquakes.length):'—','',quakeOk?'M 2.5+ · 30 хоног · бүс нутаг':sourceTime('earthquakes'),'〽','quake'),
-    metric('Мэдээний гарчиг',newsOk?num(d.news.length):'—','',newsOk?'Сүүлийн RSS мэдээлэл':'Эх сурвалжийн өгөгдөл хүлээгдэж байна','▤','news'),
+    metric('Замын хөдөлгөөн','УБ','','OSRM маршрут · UBTraffic нөхцөл','⇄','transport'),
     metric('USD / MNT',rate?num(rate.value,2):'—','₮',rate?(d.fx.date+' · Монголбанк'):sourceTime('fx'),'₮','fx')
   ].join('');
 }
@@ -82,19 +84,6 @@ function renderRegion(){
     +'<div class="weather-facts">'+facts.map(([name,val])=>'<div class="weather-fact"><small>'+esc(name)+'</small><b>'+esc(val)+'</b></div>').join('')+'</div>'
     +'<div><p class="forecast-label">5 хоногийн төлөв · UTC өдрөөр</p>'+(forecast.length?'<div class="forecast-grid">'+forecast.map(f=>'<div class="forecast-day"><span>'+esc(f.date.slice(5).replace('-','/'))+'</span><span class="symbol" title="'+esc(weatherLabel(f.code))+'" aria-label="'+esc(weatherLabel(f.code))+'">'+weatherSymbol(f.code)+'</span><b>'+temp(f.high)+'</b><span>'+temp(f.low)+'</span></div>').join('')+'</div>':'<div class="empty">Урьдчилсан мэдээ байхгүй.</div>')+'</div>'
     +'<div class="region-foot">Open-Meteo · Загварын өгөгдөл'+(w?.time?' · '+formatTime(w.time):'')+' · '+esc(sourceTime('weather'))+'</div>';
-}
-function newsHTML(list){
-  if(!list.length)return '<div class="empty">Харах мэдээ алга. Шүүлтүүр болон эх сурвалжийн төлөвийг шалгана уу.</div>';
-  return list.map(n=>{
-    const u=safeLink(n.url),tag=u?'a':'div';
-    return '<'+tag+' class="news-row" '+(u?'href="'+u+'" target="_blank" rel="noopener noreferrer"':'')+'><div class="news-meta"><span class="tag">'+esc(n.category)+'</span><span>'+esc(n.source)+'</span><span>·</span><span>'+esc(formatTime(n.time))+'</span></div><span class="news-title">'+esc(n.title)+(u?' <span aria-hidden="true">↗</span>':'')+'</span></'+tag+'>';
-  }).join('');
-}
-function renderNews(){
-  const all=state.data?.news??[],query=$('news-filter').value.trim().toLowerCase();
-  $('news-categories').innerHTML=categories.map(c=>'<button class="layer '+(state.category===c?'active':'')+'" data-category="'+esc(c)+'" aria-pressed="'+(state.category===c)+'">'+esc(c)+'</button>').join('');
-  $('all-news').innerHTML=newsHTML(all.filter(n=>(state.category==='Бүгд'||n.category===state.category)&&(!query||(n.title+' '+n.source).toLowerCase().includes(query))));
-  $('overview-news').innerHTML=newsHTML(all.slice(0,5));$('nav-news').textContent=all.length||'';
 }
 function renderSources(){
   const data=state.data?.sources??[];
@@ -142,10 +131,10 @@ function renderMode(){
   $('mode-select').value=state.mode;
   const hasErrors=state.data?.sources.some(s=>['stale','unavailable'].includes(s.status));
   const banner=$('banner');banner.hidden=!(demo||state.failed||hasErrors);
-  banner.textContent=demo?'Жишээ горим: бүх тоо, мэдээлэл нь зөвхөн туршилтын зориулалттай зохиомол өгөгдөл.':state.failed?'Сервертэй холбогдсонгүй. Өмнөх өгөгдөл байвал хэвээр харагдана. Дахин шинэчилнэ үү.':hasErrors?'Зарим эх сурвалж тасарсан эсвэл хуучирсан байна. Мэдээллийг эх сурвалжийн төлөвтэй хамт ашиглана уу.':'';
+  banner.textContent=demo?'Жишээ горим: цаг агаар, агаар, газар хөдлөлт, валютын утга нь зохиомол. Замын маршрут тусдаа OSRM-ийн тооцоо.':state.failed?'Сервертэй холбогдсонгүй. Өмнөх өгөгдөл байвал хэвээр харагдана. Дахин шинэчилнэ үү.':hasErrors?'Зарим эх сурвалж тасарсан эсвэл хуучирсан байна. Мэдээллийг эх сурвалжийн төлөвтэй хамт ашиглана уу.':'';
 }
 function renderView(){
-  renderMode();renderMetrics();renderRegion();renderBrief();renderNews();renderSources();renderRegions();renderQuakes();renderFX();renderWatchlist();
+  renderMode();renderMetrics();renderRegion();renderBrief();renderSources();renderRegions();renderQuakes();renderFX();renderWatchlist();
   const d=state.data??emptySnapshot();
   map.setData({weather:d.weather,earthquakes:d.earthquakes,selected:state.selected,layers:state.layers});
   $('nav-watch').textContent=state.watch.size||'';
@@ -160,7 +149,7 @@ async function refresh(){
     if(!res.ok)throw new Error('HTTP '+res.status);
     const data=await res.json();
     if(id!==requestId||data.mode!==state.mode)return;
-    if(!Array.isArray(data.weather)||!Array.isArray(data.sources)||!Array.isArray(data.news)||!Array.isArray(data.earthquakes))throw new Error('Unexpected snapshot');
+    if(!Array.isArray(data.weather)||!Array.isArray(data.sources)||!Array.isArray(data.earthquakes))throw new Error('Unexpected snapshot');
     state.data=data;state.failed=false;renderView();
   }catch(error){if(id===requestId){state.failed=true;renderView();}}
   finally{clearTimeout(timeout);if(id===requestId){state.refreshing=false;$('refresh').disabled=false;$('refresh').classList.remove('busy');$('loading').hidden=true;}}
@@ -178,17 +167,16 @@ function exportData(){
 function openSearch(){if(!$('search-dialog').open){$('search-dialog').showModal();$('global-search').value='';renderSearch();$('global-search').focus();}}
 function renderSearch(){
   const q=$('global-search').value.toLowerCase().trim(),matching=regions.filter(r=>(r.name+' '+r.center).toLowerCase().includes(q)).slice(0,8);
-  const news=q?(state.data?.news??[]).filter(n=>n.title.toLowerCase().includes(q)).slice(0,6):[];
-  $('search-results').innerHTML=matching.map(r=>'<button class="search-result" data-region="'+r.id+'"><span>'+esc(r.name)+' · '+esc(r.center)+'</span><small>Аймаг / хот</small></button>').join('')+news.map(n=>safeLink(n.url)?'<a class="search-result" href="'+safeLink(n.url)+'" target="_blank" rel="noopener noreferrer"><span>'+esc(n.title)+'</span><small>'+esc(n.source)+' ↗</small></a>':'<div class="search-result">'+esc(n.title)+'</div>').join('')||'<div class="empty">Хайлт илэрцгүй.</div>';
+  const views=Object.entries(descriptions).filter(([,d])=>!q||d.join(' ').toLowerCase().includes(q)).slice(0,5);
+  $('search-results').innerHTML=matching.map(r=>'<button class="search-result" data-region="'+r.id+'"><span>'+esc(r.name)+' · '+esc(r.center)+'</span><small>Аймаг / хот</small></button>').join('')+views.map(([key,d])=>'<button class="search-result" data-view="'+key+'"><span>'+esc(d[0])+'</span><small>Модуль</small></button>').join('')||'<div class="empty">Хайлт илэрцгүй.</div>';
 }
 document.addEventListener('click',e=>{
   const btn=e.target.closest('button,a');if(!btn)return;
-  if(btn.dataset.view){setView(btn.dataset.view);window.scrollTo(0,0);}
+  if(btn.dataset.view){if($('search-dialog').open)$('search-dialog').close();setView(btn.dataset.view);window.scrollTo(0,0);}
   else if(btn.dataset.region){if($('search-dialog').open)$('search-dialog').close();selectRegion(btn.dataset.region,{navigate:true});window.scrollTo(0,0);}
   else if(btn.dataset.watch)toggleWatch(btn.dataset.watch);
   else if(btn.dataset.layer){const layer=btn.dataset.layer;state.layers[layer]=!state.layers[layer];btn.classList.toggle('active',state.layers[layer]);btn.setAttribute('aria-pressed',String(state.layers[layer]));map.setData({layers:state.layers});}
   else if(btn.dataset.mapAction){const action=btn.dataset.mapAction;action==='reset'?map.reset():map.setZoom(action==='zoom-in'?1.25:.8);}
-  else if(btn.dataset.category){state.category=btn.dataset.category;renderNews();}
 });
 $('map-select').innerHTML=regions.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
 $('map-select').addEventListener('change',e=>selectRegion(e.target.value));
@@ -200,7 +188,7 @@ $('mode-select').addEventListener('change',e=>changeMode(e.target.value));
 $('interval-select').value=String(state.interval);
 $('interval-select').addEventListener('change',e=>{state.interval=Number(e.target.value);write('interval',state.interval);schedule();toast('Шинэчлэлтийн тохиргоо хадгалагдлаа');});
 $('clear-watch').addEventListener('click',()=>{if(state.watch.size&&confirm('Хадгалсан бүх байршлыг хасах уу?')){state.watch.clear();write('watch',[]);renderView();toast('Хяналтын жагсаалтыг цэвэрлэлээ');}});
-$('region-filter').addEventListener('input',renderRegions);$('region-sort').addEventListener('change',renderRegions);$('news-filter').addEventListener('input',renderNews);$('quake-filter').addEventListener('change',renderQuakes);
+$('region-filter').addEventListener('input',renderRegions);$('region-sort').addEventListener('change',renderRegions);$('quake-filter').addEventListener('change',renderQuakes);
 $('open-search').addEventListener('click',openSearch);$('global-search').addEventListener('input',renderSearch);
 $('mobile-menu').addEventListener('click',()=>{$('sidebar').classList.toggle('open');$('mobile-menu').setAttribute('aria-expanded',String($('sidebar').classList.contains('open')));});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}if(e.key==='Escape'){$('sidebar').classList.remove('open');$('mobile-menu').setAttribute('aria-expanded','false');}});

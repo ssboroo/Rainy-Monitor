@@ -1,6 +1,6 @@
 {
   "name": "rainy-monitor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Mongolia Monitor — Монголын мэдээллийн нэгдсэн систем",
   "type": "module",
   "private": true,
@@ -9,6 +9,6 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check src/providers.js && node --check public/app.js && node --check public/map.js && npm test"
+    "check": "node --check src/server.js && node --check src/providers.js && node --check public/app.js && node --check public/map.js && node --check public/traffic.js && node --check src/traffic.js && npm test"
   }
 }
