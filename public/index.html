@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101820">
+<meta name="description" content="Монголын цаг агаар, агаарын чанар, газар хөдлөлт, мэдээллийн нэгдсэн хяналтын самбар.">
+<title>Mongolia Monitor — Монголын мэдээллийн нэгдсэн систем</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Үндсэн хэсэг рүү</a>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#overview" aria-label="Mongolia Monitor нүүр">
+    <span class="logo-mark"><span></span><i></i></span>
+    <span class="brand-name">MONGOLIA<span>MONITOR</span><small>Мэдээллийн нэгдсэн систем</small></span>
+  </a>
+  <div class="nav-label">ХЯНАЛТЫН САМБАР</div>
+  <nav aria-label="Үндсэн цэс" id="nav">
+    <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span>Нэгдсэн тойм</button>
+    <button class="nav-item" data-view="regions"><span class="nav-icon">◉</span>Аймаг, нийслэл</button>
+    <button class="nav-item" data-view="news"><span class="nav-icon">▤</span>Мэдээний урсгал<span id="nav-news" class="nav-counter"></span></button>
+    <button class="nav-item" data-view="economy"><span class="nav-icon">₮</span>Валютын ханш</button>
+    <button class="nav-item" data-view="events"><span class="nav-icon">〽</span>Байгалийн үзэгдэл</button>
+    <button class="nav-item" data-view="watchlist"><span class="nav-icon">☆</span>Миний хяналт<span id="nav-watch" class="nav-counter"></span></button>
+  </nav>
+  <div class="nav-label secondary-label">СИСТЕМ</div>
+  <nav aria-label="Системийн цэс">
+    <button class="nav-item" data-view="sources"><span class="nav-icon">◫</span>Эх сурвалжууд</button>
+    <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span>Тохиргоо</button>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="system-indicator"><span class="status-dot" id="side-dot"></span><span id="side-status">Холболт шалгаж байна</span></div>
+    <div class="sidebar-version">RAINY MONITOR <span>v1.0</span></div>
+  </div>
+</aside>
+<div class="content">
+  <header class="topbar">
+    <button id="mobile-menu" class="icon-button mobile-menu" aria-label="Цэс нээх" aria-expanded="false">☰</button>
+    <div class="breadcrumb"><span>Monitor</span><span class="crumb-line">/</span><b id="breadcrumb">Нэгдсэн тойм</b></div>
+    <div class="top-actions">
+      <button id="open-search" class="search-trigger"><span>⌕</span><span class="search-text">Хайх...</span><kbd>Ctrl K</kbd></button>
+      <div class="clock"><span id="clock-time">--:--</span><small>УЛААНБААТАР</small></div>
+      <button id="refresh" class="icon-button refresh-button" title="Өгөгдөл шинэчлэх" aria-label="Өгөгдөл шинэчлэх">↻</button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="page-heading">
+      <div><div class="kicker"><span class="live-dot" id="mode-dot"></span><span id="mode-label">БОДИТ ӨГӨГДӨЛ</span><span class="kicker-separator"></span><span id="today"></span></div><h1 id="page-title">Монгол Улсын тойм</h1><p id="page-description">Улс орны нөхцөл байдлын мэдээллийг нэг дороос.</p></div>
+      <div class="heading-actions"><button id="export" class="button secondary">↓ <span>Экспорт</span></button><button id="mode-toggle" class="button">Жишээ горим</button></div>
+    </section>
+    <div id="banner" class="banner" hidden role="status"></div>
+    <div id="loading" class="loading" role="status"><span class="spinner"></span> Эх сурвалжуудтай холбогдож байна...</div>
+    <section id="overview" class="view">
+      <div id="metrics" class="metrics"></div>
+      <div class="main-grid">
+        <section class="panel map-panel">
+          <div class="panel-heading"><div><h2>Монгол Улсын газрын зураг</h2><p>Аймаг, нийслэлээр мэдээлэл үзэх</p></div><span class="subtle-badge">22 БАЙРШИЛ</span></div>
+          <div class="layerbar" aria-label="Газрын зургийн давхарга">
+            <button class="layer active" data-layer="weather" aria-pressed="true"><i class="legend-dot weather"></i>Цаг агаар</button>
+            <button class="layer active" data-layer="quakes" aria-pressed="true"><i class="legend-dot quake"></i>Газар хөдлөлт</button>
+            <button class="layer active" data-layer="labels" aria-pressed="true"><i class="legend-dot labels"></i>Аймгийн нэр</button>
+          </div>
+          <div class="map-area" id="map-host">
+            <canvas id="map" aria-label="Монголын 21 аймаг, нийслэлийн интерактив зураг. Аймгийн жагсаалтаас мөн сонгох боломжтой." role="img"></canvas>
+            <div class="map-compass" aria-hidden="true">N <span>↑</span></div>
+            <div class="map-controls"><button data-map-action="zoom-in" title="Томруулах" aria-label="Томруулах">+</button><button data-map-action="zoom-out" title="Жижигрүүлэх" aria-label="Жижигрүүлэх">−</button><button data-map-action="reset" title="Зургийг сэргээх" aria-label="Зургийг сэргээх">⌂</button></div>
+            <div class="map-tooltip" id="map-tooltip" hidden></div>
+            <div class="map-scale"><span></span><span id="scale-label"></span></div>
+            <div class="map-credit">© OpenStreetMap · geoBoundaries (2017)</div>
+          </div>
+          <div class="map-bottom"><div><span class="tiny-dot"></span> Аймаг сонгох буюу газрын зураг дээр товшино уу</div><label class="sr-only" for="map-select">Аймаг сонгох</label><select id="map-select"></select></div>
+        </section>
+        <aside class="panel region-panel">
+          <div class="panel-heading"><div><h2>Бүсийн мэдээлэл</h2><p>Сонгосон байршил</p></div><button id="region-watch" class="icon-button" aria-label="Хяналтад нэмэх" title="Хяналтад нэмэх">☆</button></div>
+          <div id="region-detail" class="region-detail"></div>
+        </aside>
+      </div>
+      <div class="bottom-grid">
+        <section class="panel" id="brief-panel"><div class="panel-heading"><div><h2>Нөхцөл байдлын тойм</h2><p>Ирсэн өгөгдлөөс автоматаар тооцоолсон</p></div><span class="subtle-badge">ТОВЧ</span></div><div id="brief" class="brief"></div></section>
+        <section class="panel"><div class="panel-heading"><div><h2>Шинэ мэдээлэл</h2><p>Эх сурвалжаас авсан гарчгууд</p></div><button class="text-button" data-view="news">Бүгдийг үзэх →</button></div><div id="overview-news" class="news-list"></div></section>
+        <section class="panel"><div class="panel-heading"><div><h2>Эх сурвалжийн төлөв</h2><p>Шинэчлэлт ба холболт</p></div><button class="text-button" data-view="sources">Дэлгэрэнгүй →</button></div><div id="overview-sources" class="source-list"></div></section>
+      </div>
+    </section>
+    <section id="regions" class="view" hidden>
+      <div class="panel"><div class="panel-heading wrap"><div><h2>Аймаг, нийслэлийн үзүүлэлт</h2><p>Аймгийн төвүүд дэх цаг агаарын загварын өгөгдөл</p></div><div class="filters"><input id="region-filter" type="search" placeholder="Аймаг, хот хайх" aria-label="Аймаг, хот хайх"><select id="region-sort" aria-label="Эрэмбэлэх"><option value="name">Нэрээр</option><option value="temp">Температураар</option><option value="wind">Салхины хурдаар</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Аймаг / хот</th><th>Бүс</th><th>Темп.</th><th>Мэдрэгдэх</th><th>Салхи</th><th>Төлөв</th><th>Хяналт</th></tr></thead><tbody id="regions-table"></tbody></table></div></div>
+    </section>
+    <section id="news" class="view" hidden>
+      <section class="panel"><div class="panel-heading wrap"><div><h2>Мэдээний урсгал</h2><p>Гарчгийг эх сурвалж дээр нь бүрэн уншина.</p></div><input id="news-filter" type="search" placeholder="Мэдээнээс хайх" aria-label="Мэдээнээс хайх"></div><div id="news-categories" class="layerbar"></div><div id="all-news" class="news-list all-news"></div></section>
+    </section>
+    <section id="economy" class="view" hidden><div class="panel"><div class="panel-heading wrap"><div><h2>Монголбанкнаас зарласан ханш</h2><p>Нэг нэгж валютын төгрөгөөр илэрхийлсэн албан ханш</p></div><span id="fx-date" class="subtle-badge"></span></div><div class="table-wrap"><table><thead><tr><th>Валют</th><th>Нэр</th><th>Ханш (₮)</th></tr></thead><tbody id="fx-table"></tbody></table></div><div class="info-note">Энд зөвхөн Монголбанкны нийтэлсэн лавлагааны ханшийг үзүүлнэ. Банк, арилжааны газрын авах/зарах ханшаас зөрүүтэй байж болно.</div></div></section>
+    <section id="events" class="view" hidden>
+      <div class="panel"><div class="panel-heading wrap"><div><h2>Газар хөдлөлт</h2><p>Монгол Улс орчмын бүсийн USGS M2.5+, сүүлийн 30 хоног</p></div><select id="quake-filter" aria-label="Магнитудын шүүлтүүр"><option value="2.5">M 2.5+</option><option value="3">M 3.0+</option><option value="4">M 4.0+</option><option value="5">M 5.0+</option></select></div><div id="quake-list" class="event-list"></div></div>
+    </section>
+    <section id="watchlist" class="view" hidden><div class="panel"><div class="panel-heading"><div><h2>Хадгалсан байршлууд</h2><p>Энэ төхөөрөмж дээр хадгалагдана.</p></div><button class="text-button" data-view="regions">Аймаг нэмэх →</button></div><div id="watchlist-content" class="watch-grid"></div></div></section>
+    <section id="sources" class="view" hidden><div class="panel"><div class="panel-heading"><div><h2>Өгөгдлийн эх сурвалж</h2><p>Төлөв нь сервер эх сурвалжаас өгөгдөл авах оролдлогыг илэрхийлнэ.</p></div></div><div id="all-sources" class="source-list padded"></div><div class="info-note">Цаг агаар ба агаарын чанар нь загварын тооцоолол бөгөөд албан ёсны станцын хэмжилт биш. Газар хөдлөлтийн мэдээлэл бүрэн каталог биш. Газрын захиргааны хил: geoBoundaries, 2017 оны өгөгдөл (ODbL 1.0).</div></div></section>
+    <section id="settings" class="view" hidden><div class="panel settings-panel"><div class="panel-heading"><div><h2>Тохиргоо</h2><p>Энэ төхөөрөмж дээр хадгалагдах тохиргоо</p></div></div><div class="settings-row"><div><b>Өгөгдлийн горим</b><p>Жишээ горимын өгөгдөл бодит мэдээлэл биш.</p></div><select id="mode-select"><option value="live">Бодит өгөгдөл</option><option value="demo">Жишээ өгөгдөл</option></select></div><div class="settings-row"><div><b>Автомат шинэчлэлт</b><p>Сервер эх сурвалжийн кэшийг тусад нь удирдана.</p></div><select id="interval-select"><option value="0">Унтраах</option><option value="60">1 минут</option><option value="300">5 минут</option><option value="600">10 минут</option></select></div><div class="settings-row"><div><b>Хэмжилтийн нэгж</b><p>Температур °C · салхи км/ц · зай км</p></div><span>SI</span></div><div class="settings-row"><div><b>Хадгалсан байршлууд</b><p>Бүх хяналтын жагсаалтыг цэвэрлэх</p></div><button class="button secondary" id="clear-watch">Цэвэрлэх</button></div></div></section>
+    <footer><span>Mongolia Monitor · Rainy-Monitor</span><span>Нээлттэй өгөгдөл · Эх сурвалжтай мэдээлэл</span></footer>
+  </main>
+</div>
+</div>
+<dialog id="search-dialog"><form method="dialog" class="dialog-top"><span>⌕</span><input id="global-search" type="search" placeholder="Аймаг эсвэл мэдээ хайх..." aria-label="Нэгдсэн хайлт" autocomplete="off"><button class="icon-button" value="cancel" aria-label="Хаах">×</button></form><div id="search-results" class="search-results"></div><div class="dialog-bottom">Хайлтын үр дүнгээс сонгоно уу <kbd>Esc</kbd> хаах</div></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
