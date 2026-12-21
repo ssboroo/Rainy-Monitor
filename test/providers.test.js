@@ -51,3 +51,13 @@ test('missing values stay missing and demo is labeled',async()=>{
   const snapshot=await getSnapshot({snapshot:async()=>[]});assert.equal(snapshot.mode,'live');assert.equal(snapshot.air,null);assert.equal(snapshot.fx,null);assert.deepEqual(snapshot.weather,[]);
   const d=demoSnapshot();assert.equal(d.mode,'demo');assert.equal(d.weather.length,22);assert.ok(d.sources.every(s=>s.status==='demo'));assert.equal(summarize([],null,[]).coldest,null);
 });
+
+test('rate limited weather retains verified bootstrap and waits before retrying',async()=>{
+ const {createSourceCache,weatherSeed}=await import('../src/providers.js');
+ const {readFileSync}=await import('node:fs');
+ const baseline=JSON.parse(readFileSync(new URL('../public/data/weather-baseline.json',import.meta.url),'utf8'));
+ let now=Date.parse(baseline.capturedAt),attempts=0;
+ const cache=createSourceCache({weather:{name:'weather',url:'https://open-meteo.com',ttl:600000}},{weather:async()=>{attempts++;const error=Error('rate limited');error.status=429;throw error;}},()=>now,weatherSeed(baseline));
+ const result=await cache.get('weather');assert.equal(result.status,'stale');assert.equal(result.value.length,22);assert.equal(result.fetchedAt,baseline.capturedAt);
+ now+=60000;await cache.get('weather');assert.equal(attempts,1);
+});

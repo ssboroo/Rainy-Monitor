@@ -126,3 +126,7 @@ docker run --rm -p 3000:3000 rainy-monitor
 The traffic screen now requests Dock's documented aggregate road-speed map through `GET /api/congestion`. Set `DOCK_API_KEY` as a **server-only environment secret** (a read-capable key from [Dock quickstart](https://dock.mn/docs/en/quickstart)). Never commit the key, put it in browser code, or use a third party's key. The server caches requests for two minutes, draws only returned segments, differentiates recent/typical/stale measurements, and reports no coverage when the service returns an empty collection. OSRM route duration remains a non-traffic-aware estimate. The official UBTraffic site is the independent live camera/traffic portal.
 
 The camera screen includes an eight-second, locally generated HLS test pattern (not a street camera). No public camera feed is represented as connected unless the operator provides an authorized HLS URL. Test media generated with FFmpeg `testsrc2`, encoded as H.264 MPEG-TS and served from this application; no external video service required.
+
+### v1.2.1: weather availability and rate limiting
+
+The deployable application includes a verified, timestamped Open-Meteo model snapshot for all 22 regional centres, captured at deployment. It is used only as explicitly **stale** data if the primary request fails, never as live or fabricated data. An HTTP 429 triggers a 15-minute backoff rather than repeated upstream requests; a successful fetch replaces the fallback in cache. The age of the last successful fetch is shown in the application.

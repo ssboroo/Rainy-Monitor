@@ -1,6 +1,6 @@
 {
   "name": "rainy-monitor",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Mongolia Monitor — Монголын мэдээллийн нэгдсэн систем",
   "type": "module",
   "private": true,

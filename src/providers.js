@@ -19,7 +19,7 @@ export function safeUrl(value) {
 }
 export async function fetchLimited(url,{maxBytes=5_000_000,fetcher=fetch, method='GET',body,extraHeaders={}}={}) {
   const res=await fetcher(url,{method,body,signal:AbortSignal.timeout(providerTimeout), headers:{'User-Agent':'MongoliaMonitor/1.0 (public-data dashboard)','Accept':'application/json, */*',...extraHeaders},redirect:'follow'});
-  if (!res.ok) throw new Error('HTTP '+res.status);
+  if (!res.ok) {const error=new Error('HTTP '+res.status);error.status=res.status;throw error;}
   if(Number(res.headers.get('content-length'))>maxBytes) {await res.body?.cancel();throw new Error('Response too large');}
   if(!res.body) throw new Error('Empty response');
   const reader=res.body.getReader(), decoder=new TextDecoder();
@@ -74,8 +74,13 @@ async function loadFX(){
   return parseFX(JSON.parse(result));
 }
 export const loaders={weather:loadWeather,air:loadAir,earthquakes:loadQuakes,fx:loadFX};
-export function createSourceCache(definitions=sourceDefinitions,load=loaders,clock=Date.now){
+export function createSourceCache(definitions=sourceDefinitions,load=loaders,clock=Date.now,seed={}){
   const cache=new Map();
+  for(const [key,record] of Object.entries(seed)){
+    const def=definitions[key];
+    if(!def||!record?.value||!Number.isFinite(Date.parse(record.fetchedAt))||Date.parse(record.fetchedAt)>clock()+60000)continue;
+    cache.set(key,{result:{key,name:def.name,url:def.url,status:'stale',fetchedAt:record.fetchedAt,value:record.value}});
+  }
   async function get(key){
     const def=definitions[key];if(!def)throw new Error('Unknown source');
     const entry=cache.get(key)??{};cache.set(key,entry);
@@ -89,7 +94,7 @@ export function createSourceCache(definitions=sourceDefinitions,load=loaders,clo
       } catch(error){
         console.warn('[source]',key,error.message);
         entry.result={key,name:def.name,url:def.url,status:entry.result?.fetchedAt?'stale':'unavailable',fetchedAt:entry.result?.fetchedAt??null,value:entry.result?.value??null};
-        entry.nextCheck=clock()+60_000;
+        entry.nextCheck=clock()+(error.status===429?900_000:60_000);
       }
       finally{entry.pending=null;}
       return entry.result;
@@ -104,6 +109,12 @@ export function summarize(weather,air,quakes){
   return { coldest:coldest?{id:coldest.id,temperature:coldest.temperature,condition:weatherLabel(coldest.code)}:null,
     warmest:valid.length?{id:valid.reduce((a,b)=>a.temperature>b.temperature?a:b).id,temperature:Math.max(...valid.map(w=>w.temperature))}:null,
     windy:windy?{id:windy.id,wind:windy.wind}:null, airAqi:air?.aqi??null, latestQuake:quakes[0]??null };
+}
+// Bootstrap from a previously verified weather model response; never label it live.
+export function weatherSeed(baseline){
+ const rows=baseline?.weather;
+ if(!Array.isArray(rows)||rows.length!==regions.length||!regions.every((r,i)=>rows[i]?.id===r.id&&Number.isFinite(rows[i].temperature)))return {};
+ return {weather:{fetchedAt:baseline.capturedAt,value:rows}};
 }
 export const sourceCache=createSourceCache();
 export async function getSnapshot(cache=sourceCache){
