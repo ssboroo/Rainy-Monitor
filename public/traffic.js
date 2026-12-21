@@ -74,6 +74,7 @@ export function showTraffic(){
  }
  byId('route-calculate').addEventListener('click',calculate);
  byId('congestion-refresh').addEventListener('click',refreshCongestion);refreshCongestion();
+ setInterval(()=>{if(!byId('traffic').hidden&&!document.hidden)refreshCongestion();},120000);
  byId('route-swap').addEventListener('click',()=>{const a=byId('route-from'),b=byId('route-to');[a.value,b.value]=[b.value,a.value];routeStatus('Маршрут шинэчлэх бол тооцоолох товч дарна уу.');});
  requestAnimationFrame(()=>streetMap.invalidateSize());
  fetch('/data/ub-route-baseline.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{if(routeSeq===0)renderRoute(data);}).catch(()=>routeStatus('Маршрут тооцох цэгээ сонгоно уу.'));
