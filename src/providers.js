@@ -78,7 +78,7 @@ export function createSourceCache(definitions=sourceDefinitions,load=loaders,clo
   const cache=new Map();
   for(const [key,record] of Object.entries(seed)){
     const def=definitions[key];
-    if(!def||!record?.value||!Number.isFinite(Date.parse(record.fetchedAt))||Date.parse(record.fetchedAt)>clock()+60000)continue;
+    if(!def||!record?.value||!Number.isFinite(Date.parse(record.fetchedAt)))continue;
     cache.set(key,{result:{key,name:def.name,url:def.url,status:'stale',fetchedAt:record.fetchedAt,value:record.value}});
   }
   async function get(key){

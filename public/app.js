@@ -1,6 +1,7 @@
 import { regions,getRegion,weatherLabel } from './regions.js';
 import { MongoliaMap } from './map.js';
 import {showTraffic,showCameras,hideCameras} from './traffic.js';
+import {applyWeatherFallback} from './weather-fallback.js';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeLink=x=>{try{const u=new URL(x);return ['http:','https:'].includes(u.protocol)?esc(u.href):'';}catch{return '';}};
@@ -147,9 +148,18 @@ async function refresh(){
   try{
     const res=await fetch('/api/snapshot?mode='+state.mode,{signal:controller.signal,cache:'no-store'});
     if(!res.ok)throw new Error('HTTP '+res.status);
-    const data=await res.json();
+    let data=await res.json();
     if(id!==requestId||data.mode!==state.mode)return;
     if(!Array.isArray(data.weather)||!Array.isArray(data.sources)||!Array.isArray(data.earthquakes))throw new Error('Unexpected snapshot');
+    if(data.mode==='live'&&!data.weather.length){
+      try{
+        const previous=state.data?.weather?.length?{weather:state.data.weather,capturedAt:state.data.sources?.find(s=>s.key==='weather')?.fetchedAt}:null;
+        const baseline=await fetch('/data/weather-baseline.json',{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('Baseline unavailable');return r.json();});
+        const selected=previous&&Date.parse(previous.capturedAt)>Date.parse(baseline.capturedAt)?previous:baseline;
+        data=applyWeatherFallback(data,selected);
+      }catch{/* leave the provider unavailable if the verified fallback is inaccessible */}
+    }
+    if(id!==requestId||data.mode!==state.mode)return;
     state.data=data;state.failed=false;renderView();
   }catch(error){if(id===requestId){state.failed=true;renderView();}}
   finally{clearTimeout(timeout);if(id===requestId){state.refreshing=false;$('refresh').disabled=false;$('refresh').classList.remove('busy');$('loading').hidden=true;}}

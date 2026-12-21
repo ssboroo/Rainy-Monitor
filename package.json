@@ -9,6 +9,6 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test test/*.test.js",
-    "check": "node --check src/server.js && node --check src/providers.js && node --check public/app.js && node --check public/map.js && node --check public/traffic.js && node --check src/traffic.js && node --check src/congestion.js && npm test"
+    "check": "node --check src/server.js && node --check src/providers.js && node --check public/app.js && node --check public/map.js && node --check public/traffic.js && node --check src/traffic.js && node --check src/congestion.js && node --check public/weather-fallback.js && npm test"
   }
 }
